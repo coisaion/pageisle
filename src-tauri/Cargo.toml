@@ -1,0 +1,21 @@
+[package]
+name = "pageisle"
+version = "0.1.0"
+description = "PageIsle floating desktop note"
+authors = ["PageIsle"]
+edition = "2021"
+
+[lib]
+name = "pageisle_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+window-vibrancy = "0.6"
+winreg = "0.55"

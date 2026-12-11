@@ -1,0 +1,8 @@
+node_modules/
+target/
+dist-portable/
+.cargo/
+src-tauri/gen/
+*.log
+.DS_Store
+Thumbs.db
