@@ -9,6 +9,140 @@ use tauri::{
     App, AppHandle, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
 };
 
+#[cfg(target_os = "windows")]
+fn apply_window_rounding(window: &WebviewWindow) {
+    use std::ffi::c_void;
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            attribute: u32,
+            value: *const c_void,
+            value_size: u32,
+        ) -> i32;
+    }
+
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_ROUND: i32 = 2;
+
+    if let Ok(hwnd) = window.hwnd() {
+        let preference = DWMWCP_ROUND;
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd.0 as *mut c_void,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &preference as *const i32 as *const c_void,
+                std::mem::size_of::<i32>() as u32,
+            );
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn set_window_icon(hwnd: *mut std::ffi::c_void) {
+    use std::ffi::c_void;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn CreateIconFromResourceEx(
+            resource_bits: *const u8,
+            resource_size: u32,
+            is_icon: i32,
+            version: u32,
+            desired_width: i32,
+            desired_height: i32,
+            flags: u32,
+        ) -> *mut c_void;
+        fn SendMessageW(
+            hwnd: *mut c_void,
+            message: u32,
+            wparam: usize,
+            lparam: isize,
+        ) -> isize;
+    }
+
+    const WM_SETICON: u32 = 0x0080;
+    const ICON_SMALL: usize = 0;
+    const ICON_BIG: usize = 1;
+    const ICON_BYTES: &[u8] = include_bytes!("../icons/icon.ico");
+
+    fn icon_frame(target_size: u16) -> Option<(&'static [u8], u16, u16)> {
+        let count = u16::from_le_bytes(ICON_BYTES.get(4..6)?.try_into().ok()?) as usize;
+        for index in 0..count {
+            let entry = 6 + index * 16;
+            let width = match ICON_BYTES.get(entry)? {
+                0 => 256,
+                value => *value as u16,
+            };
+            if width != target_size {
+                continue;
+            }
+            let height = match ICON_BYTES.get(entry + 1)? {
+                0 => 256,
+                value => *value as u16,
+            };
+            let size = u32::from_le_bytes(ICON_BYTES.get(entry + 8..entry + 12)?.try_into().ok()?);
+            let offset =
+                u32::from_le_bytes(ICON_BYTES.get(entry + 12..entry + 16)?.try_into().ok()?)
+                    as usize;
+            let data = ICON_BYTES.get(offset..offset + size as usize)?;
+            return Some((data, width, height));
+        }
+        None
+    }
+
+    for (slot, size) in [(ICON_SMALL, 32), (ICON_BIG, 64)] {
+        let Some((data, width, height)) = icon_frame(size) else {
+            continue;
+        };
+        let icon = unsafe {
+            CreateIconFromResourceEx(
+                data.as_ptr(),
+                data.len() as u32,
+                1,
+                0x0003_0000,
+                width as i32,
+                height as i32,
+                0,
+            )
+        };
+        if !icon.is_null() {
+            unsafe {
+                SendMessageW(hwnd as *mut c_void, WM_SETICON, slot, icon as isize);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn apply_webview_window_icon(window: &WebviewWindow) {
+    if let Ok(hwnd) = window.hwnd() {
+        set_window_icon(hwnd.0 as *mut std::ffi::c_void);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn apply_window_icon(window: &tauri::Window) {
+    if let Ok(hwnd) = window.hwnd() {
+        set_window_icon(hwnd.0 as *mut std::ffi::c_void);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_webview_window_icon(window: &WebviewWindow) {
+    if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png")) {
+        let _ = window.set_icon(icon);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_window_icon(window: &tauri::Window) {
+    if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png")) {
+        let _ = window.set_icon(icon);
+    }
+}
+
 fn is_portable() -> bool {
     std::env::current_exe()
         .ok()
@@ -216,11 +350,15 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 #[cfg(target_os = "windows")]
                 let _ = window_vibrancy::apply_acrylic(&window, Some((25, 25, 25, 118)));
+                #[cfg(target_os = "windows")]
+                apply_window_rounding(&window);
+                apply_webview_window_icon(&window);
                 restore_window_layout(&window);
 
                 if std::env::args().any(|argument| argument == "--hidden") {
                     let _ = window.hide();
                 }
+
             }
             Ok(())
         })
@@ -250,6 +388,11 @@ pub fn run() {
                         }
                     }
                     save_window_layout(window);
+                }
+                WindowEvent::Focused(true) => {
+                    use std::sync::Once;
+                    static ICON_APPLIED: Once = Once::new();
+                    ICON_APPLIED.call_once(|| apply_window_icon(window));
                 }
                 WindowEvent::Resized(_) | WindowEvent::Focused(false) => save_window_layout(window),
                 WindowEvent::CloseRequested { api, .. } => {

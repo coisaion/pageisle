@@ -1,6 +1,6 @@
 {
   "name": "pageisle",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "PageIsle - a lightweight floating desktop note for Windows.",
   "os": [
