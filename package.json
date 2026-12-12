@@ -3,10 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "description": "PageIsle - a lightweight floating desktop note for Windows.",
+  "os": [
+    "win32"
+  ],
+  "bin": {
+    "pageisle": "bin/pageisle.js"
+  },
+  "files": [
+    "bin/",
+    "vendor/PageIsle.exe",
+    "README.md",
+    "app-icon.png"
+  ],
   "scripts": {
     "dev": "scripts\\run-dev.cmd",
     "build": "scripts\\build-installer.cmd",
     "build:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

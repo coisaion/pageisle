@@ -12,7 +12,7 @@
   <a href="https://github.com/coisaion/pageisle/releases/latest">
     <img alt="Windows EXE" src="https://img.shields.io/badge/Windows-EXE-191919?style=for-the-badge&logo=windows11&logoColor=white">
   </a>
-  <a href="https://www.npmjs.com/package/pageisle">
+  <a href="https://github.com/coisaion/pageisle/releases/download/v0.1.0/pageisle-0.1.0.tgz">
     <img alt="npm" src="https://img.shields.io/badge/npm-install-CB3837?style=for-the-badge&logo=npm&logoColor=white">
   </a>
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=for-the-badge&logo=tauri&logoColor=white">
@@ -77,11 +77,11 @@ PageIsle_0.1.0_portable.zip
 ### npm
 
 ```powershell
-npm install -g pageisle
+npm install -g https://github.com/coisaion/pageisle/releases/download/v0.1.0/pageisle-0.1.0.tgz
 pageisle
 ```
 
-[查看 npm 包](https://www.npmjs.com/package/pageisle)
+[下载 npm tarball](https://github.com/coisaion/pageisle/releases/download/v0.1.0/pageisle-0.1.0.tgz)
 
 ## 使用方式
 
